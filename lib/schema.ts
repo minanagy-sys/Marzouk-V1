@@ -1,6 +1,7 @@
 import { SITE } from "@/lib/site";
 import { pick, type Lang } from "@/lib/data/types";
 import type { Service, CaseItem, BlogPostBi } from "@/lib/data/types";
+import { CONTACT_INFO } from "@/lib/content/common";
 
 /**
  * JSON-LD @graph builders. One graph per page; every URL absolute on the
@@ -11,6 +12,32 @@ import type { Service, CaseItem, BlogPostBi } from "@/lib/data/types";
 const BASE = SITE.url.replace(/\/+$/, "");
 const abs = (p: string) => (p.startsWith("http") ? p : `${BASE}${p.startsWith("/") ? "" : "/"}${p}`);
 const langUrl = (lang: Lang, path: string) => abs(`/${lang}${path}`);
+
+/** Verified social profiles (GEO/E-E-A-T: links the entity across the web). */
+const SOCIALS = [
+  CONTACT_INFO.facebook,
+  CONTACT_INFO.instagram,
+  CONTACT_INFO.youtube,
+  CONTACT_INFO.tiktok,
+  CONTACT_INFO.snapchat,
+].filter(Boolean);
+
+/**
+ * Countries the practice serves — Egypt plus the Gulf, which it reaches through
+ * telemedicine and medical-tourism (cross-border surgery). A content/schema
+ * signal only: no subdomain and no hreflang change, per the Gulf strategy.
+ */
+const AREA_SERVED = ["Egypt", "Saudi Arabia", "United Arab Emirates", "Kuwait", "Qatar", "Bahrain", "Oman"].map(
+  (name) => ({ "@type": "Country", name }),
+);
+
+/** Online consultation offered to patients abroad — the telemedicine signal. */
+function telemedicine(lang: Lang) {
+  return {
+    "@type": "MedicalProcedure",
+    name: lang === "ar" ? "استشارة طبية أونلاين (طب عن بُعد)" : "Online medical consultation (telemedicine)",
+  };
+}
 
 export function graph(nodes: unknown[]) {
   return { "@context": "https://schema.org", "@graph": nodes.filter(Boolean) };
@@ -44,7 +71,16 @@ function breadcrumb(lang: Lang, trail: { name: string; path: string }[]) {
 export function siteGraph(lang: Lang) {
   const name = lang === "ar" ? SITE.nameAr : SITE.nameEn;
   return graph([
-    { "@type": "Organization", "@id": `${BASE}/#org`, name, url: BASE, telephone: SITE.phone, email: SITE.email },
+    {
+      "@type": "Organization",
+      "@id": `${BASE}/#org`,
+      name,
+      url: BASE,
+      telephone: SITE.phone,
+      email: SITE.email,
+      areaServed: AREA_SERVED,
+      ...(SOCIALS.length ? { sameAs: SOCIALS } : {}),
+    },
     { "@type": "WebSite", "@id": `${BASE}/#website`, name, url: BASE, inLanguage: lang, publisher: { "@id": `${BASE}/#org` } },
   ]);
 }
@@ -58,13 +94,16 @@ export function aboutGraph(lang: Lang, social: string[] = []) {
     addressRegion: c.region,
     addressCountry: c.country,
   }));
+  const sameAs = social.length ? social : SOCIALS;
   return graph([
     {
       ...physician(lang),
       alternateName: lang === "ar" ? SITE.nameEn : SITE.nameAr,
       email: SITE.email,
       knowsLanguage: ["ar", "en"],
-      ...(social.length ? { sameAs: social } : {}),
+      areaServed: AREA_SERVED,
+      availableService: telemedicine(lang),
+      ...(sameAs.length ? { sameAs } : {}),
       address: clinics,
     },
     {
@@ -74,7 +113,9 @@ export function aboutGraph(lang: Lang, social: string[] = []) {
       url: BASE,
       telephone: SITE.phone,
       address: clinics,
-      ...(social.length ? { sameAs: social } : {}),
+      areaServed: AREA_SERVED,
+      availableService: telemedicine(lang),
+      ...(sameAs.length ? { sameAs } : {}),
     },
   ]);
 }

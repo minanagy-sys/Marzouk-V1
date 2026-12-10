@@ -24,6 +24,9 @@ export default function BlogPostView({ post, related }: { post: BlogPostBi; rela
   const ui = usePageText("blogs", lang, blogsUi(lang));
   const tc = common(lang);
   const bodyHtml = lang === "ar" ? post.body.ar : post.body.en;
+  // Direct-answer block (GEO): a short, plain-language answer at the top of the
+  // page — the format AI assistants most often cite.
+  const directAnswer = (post.metaDesc && pick(post.metaDesc, lang)) || pick(post.excerpt, lang);
 
   return (
     <div style={{ fontFamily: SANS, direction: dir, color: "#0C3446", background: "#ffffff", minHeight: "100vh" }}>
@@ -51,6 +54,12 @@ export default function BlogPostView({ post, related }: { post: BlogPostBi; rela
       </section>
 
       <article style={{ maxWidth: 860, margin: "0 auto", padding: "60px 24px 40px" }}>
+        {directAnswer && (
+          <div style={{ background: "#EAF7FB", border: "1px solid rgba(48,182,222,0.25)", borderInlineStart: "4px solid #30B6DE", borderRadius: 16, padding: "18px 22px", marginBottom: 36 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: "#1E92B8", letterSpacing: ".3px", marginBottom: 6 }}>{lang === "ar" ? "الإجابة المختصرة" : "Quick answer"}</div>
+            <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.9, color: "#0C3446" }}>{directAnswer}</p>
+          </div>
+        )}
         <div style={{ borderRadius: 24, overflow: "hidden", border: "1px solid rgba(12,52,70,0.08)", boxShadow: "0 14px 40px rgba(12,52,70,0.08)", height: 360, marginBottom: 40 }}>
           <ImageSlot src={post.imageUrl} alt={(post.imageAlt && pick(post.imageAlt, lang)) || pick(post.title, lang)} placeholder={ui.photoPh} style={{ width: "100%", height: "100%" }} />
         </div>

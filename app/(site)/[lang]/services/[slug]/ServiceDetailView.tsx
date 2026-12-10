@@ -22,6 +22,9 @@ export default function ServiceDetailView({ service, related }: { service: Servi
   const tc = common(lang);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const arrow = isAr ? "←" : "→";
+  // Direct-answer block (GEO): a short plain-language answer at the top — the
+  // format AI assistants most often cite.
+  const directAnswer = pick(service.shortDesc, lang);
 
   const ui = isAr
     ? { crumb: "خدماتنا", benefitsTitle: "المزايا", faqTitle: "أسئلة شائعة", relatedTitle: "خدمات أخرى", ctaTitle: "هل ترغبين في حجز هذه الخدمة؟", ctaBtn: "احجزي الآن", back: "كل الخدمات" }
@@ -53,6 +56,14 @@ export default function ServiceDetailView({ service, related }: { service: Servi
 
       {/* INTRO + IMAGE */}
       <section style={{ padding: "80px 24px" }}>
+        {directAnswer && (
+          <div style={{ maxWidth: 1100, margin: "0 auto 36px" }}>
+            <div style={{ background: "#EAF7FB", border: "1px solid rgba(48,182,222,0.25)", borderInlineStart: "4px solid #30B6DE", borderRadius: 16, padding: "18px 22px" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: "#1E92B8", letterSpacing: ".3px", marginBottom: 6 }}>{isAr ? "الإجابة المختصرة" : "Quick answer"}</div>
+              <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.9, color: "#0C3446" }}>{directAnswer}</p>
+            </div>
+          </div>
+        )}
         <div className="dam-2col" style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 50, alignItems: "center" }}>
           <div>
             <div className="article-body" dir={isAr ? "rtl" : "ltr"} style={{ fontSize: 18, lineHeight: 2.1, color: "#46687A" }} dangerouslySetInnerHTML={{ __html: pick(service.intro, lang) }} />
