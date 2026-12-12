@@ -61,7 +61,18 @@ export async function getBlogPostsBi(): Promise<BlogPostBi[]> {
   let res = await supabase.from("blog_posts").select(SELECT_WITH_CAT).eq("is_published", true).order("sort_order", { ascending: true });
   if (res.error) res = await supabase.from("blog_posts").select("*").eq("is_published", true).order("sort_order", { ascending: true });
   if (res.error || !res.data || res.data.length === 0) return blogSeed();
-  return res.data.map(rowTo);
+  const rows = res.data as any[];
+  // The MySQL adapter doesn't resolve Supabase's nested `blog_categories(...)`
+  // select, so category_id stays unjoined. Resolve it in JS so category
+  // filtering + badges work on both backends.
+  if (rows.some((r) => r.category_id && !r.blog_categories)) {
+    const catRes = await supabase.from("blog_categories").select("*");
+    const byId = new Map((catRes.data ?? []).map((c: any) => [c.id, c]));
+    for (const r of rows) {
+      if (!r.blog_categories && r.category_id) r.blog_categories = byId.get(r.category_id);
+    }
+  }
+  return rows.map(rowTo);
 }
 
 /** Published posts flagged to appear in the home slider. */
